@@ -6,7 +6,6 @@ public class FiniteStateAutomaton {
     private Set<State> states;
     private Set<State> acceptingStates;
     private State startingState;
-    //private Set<Transition> transitions;
     private Set<Character> alphabet;
 
     public FiniteStateAutomaton() {
@@ -29,6 +28,10 @@ public class FiniteStateAutomaton {
         return this.startingState;
     }
 
+    public Set<State> getAcceptingStates() {
+        return this.acceptingStates;
+    }
+
     public Set<State> getStateSet() {
         return this.states;
     } 
@@ -41,10 +44,35 @@ public class FiniteStateAutomaton {
         this.alphabet.add(symbol);
     }
 
+    public void addState(State state) {
+
+        if (state.isStarting()) {
+            // Ensure only one starting state exists
+            if (startingState != null) {
+                throw new IllegalArgumentException("There can only be one starting state.");
+            }
+            this.startingState = state;
+        }
+
+        this.states.add(state);
+
+        if (state.isAccepting()) {
+            this.acceptingStates.add(state);
+        }
+
+        // Populate alphabet from state's transitions
+        for (Transition transition : state.getTransitions()) {
+            char symbol = transition.getSymbol();
+            if (!this.alphabet.contains(symbol) && symbol != 'ε') {
+                this.addToAlphabet(symbol);
+            }
+        }
+
+    }
+
 
     public void addState(String name, boolean isStarting, boolean isAccepting) {
         State newState = new State(name, isStarting, isAccepting);
-        this.states.add(newState);
         if (isStarting) {
             // Ensure only one starting state exists
             if (startingState != null) {
@@ -52,6 +80,8 @@ public class FiniteStateAutomaton {
             }
             this.startingState = newState;
         }
+
+        this.states.add(newState);
         if (isAccepting) {
             this.acceptingStates.add(newState);
         }
@@ -67,50 +97,60 @@ public class FiniteStateAutomaton {
         if (currentState == null || nextState == null) {
             throw new IllegalArgumentException("States must be added before adding transitions.");
         }
-        currentState.addTransition(symbol, nextState);
+        Transition transition = new Transition(currentState, symbol, nextState);
+        currentState.addTransition(transition);
 
         // Add symbol to alphabet if not already present and not epsilon
         if (!alphabet.contains(symbol) && symbol != 'ε') {
             this.addToAlphabet(symbol);
         }
     } 
+    
 
-    /* 
-    public void addTransition(String fromStateName, char symbol, String toStateName) {
-        Transition transition = new Transition(
-            getState(fromStateName),
-            symbol,
-            getState(toStateName)
-        );
-
-        if (this.transitions == null) {
-            this.transitions = new HashSet<>();
+    // String representation of the FSA
+    // FiniteStateAutomaton {
+    // States: {state1, state2, ...}
+    // Starting State: X
+    // Accepting States: {stateA, stateB, ...}
+    // Alphabet: [a, b, ...]
+    // Transitions:
+    //   state1 --a--> state2
+    //   state2 --b--> state3
+    // }
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("FiniteStateAutomaton {\n");
+        sb.append("States: {");
+        // Write out in a list format
+        for (State state : states) {
+            sb.append(state.getName()).append(", ");
         }
-
-        this.transitions.add(transition);
-
-
-        // Add symbol to alphabet if not already present and not epsilon
-        if (!this.alphabet.contains(symbol) && symbol != 'ε') {
-            this.addToAlphabet(symbol);
+        if (!states.isEmpty()) {
+            sb.setLength(sb.length() - 2); // Remove last comma and space
         }
-    }
+        sb.append("}\n"); 
+        sb.append("Starting State: ").append(startingState != null ? startingState.getName() : "null").append("\n");
+        sb.append("Accepting States: ");
+        for (State state : acceptingStates) {
+            sb.append(state.getName()).append(", ");
+        }
+        if (!acceptingStates.isEmpty()) {
+            sb.setLength(sb.length() - 2); // Remove last comma and space
+        }
+        sb.append("\n");
+        sb.append("Alphabet: ").append(alphabet.toString()).append("\n");
 
-    public Set<Transition> getTransitions() {
-        return this.transitions;
-    }
-
-    public Set<State> getTransitionStates(State state, char symbol) {
-        Set<State> result = new HashSet<>();
-        for (Transition t : this.transitions) {
-            if (t.getFromState().equals(state) && t.getSymbol() == symbol) {
-                result.add(t.getToState());
+        sb.append("Transitions:\n");
+        for (State state : states) {
+            for (Transition transition : state.getTransitions()) {
+                sb.append("  ").append(transition.toString()).append("\n");
             }
         }
-        return result;
+        sb.append("}");
+
+        return sb.toString();
     }
-    */
-    
 }
 
 
